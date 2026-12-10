@@ -6,6 +6,7 @@ from pathlib import Path
 from threading import Thread
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree as ET
 
@@ -170,6 +171,67 @@ class FeedTest(unittest.TestCase):
                             html = response.read().decode()
                         blockquote = html.split("<blockquote>", 1)[1].split("</blockquote>", 1)[0]
                         self.assertEqual(blockquote.splitlines(), expected_lines)
+            finally:
+                server.shutdown()
+                server_thread.join()
+
+    def test_widget_color_parameters(self):
+        with FeedServer(("127.0.0.1", 0), self.feed) as server:
+            server_thread = Thread(target=server.serve_forever)
+            server_thread.start()
+            widget_url = f"http://127.0.0.1:{server.server_port}/widget"
+            try:
+                for color, text_color in (
+                    ("beige", "svart"),
+                    ("rosa", "svart"),
+                    ("vinrod", "beige"),
+                    ("ljuslila", "svart"),
+                    ("ljusgron", "svart"),
+                    ("morklila", "beige"),
+                    ("morkgron", "beige"),
+                ):
+                    for requested_text in ("", "vit"):
+                        with self.subTest(color=color, text=requested_text):
+                            query = urlencode({"farg": color, "text": requested_text})
+                            request = Request(
+                                f"{widget_url}?{query}",
+                                headers={"X-Forwarded-Prefix": "/bibelord"},
+                            )
+                            with urlopen(request, timeout=5) as response:
+                                html = response.read().decode()
+                            expected_text = (
+                                "vit"
+                                if requested_text == "vit" and text_color == "beige"
+                                else text_color
+                            )
+                            self.assertIn(
+                                f'<html lang="sv" class="farg-{color} text-{expected_text}">', html
+                            )
+                            self.assertIn('data-revision-url="/bibelord/widget/revision"', html)
+
+                with urlopen(widget_url, timeout=5) as response:
+                    default = response.read()
+                self.assertIn(b'<html lang="sv" class="farg-beige text-svart">', default)
+                for query in (
+                    "farg=&text=vit",
+                    "farg=orange",
+                    "farg=rosa&farg=vinrod",
+                    urlencode({"farg": '"><svg onload=alert(1)>', "text": "vit"}),
+                    urlencode({"farg": "red; background: Lime !important"}),
+                ):
+                    with self.subTest(query=query), urlopen(
+                        f"{widget_url}?{query}", timeout=5
+                    ) as response:
+                        self.assertEqual(response.read(), default)
+
+                for text in ('"><svg onload=alert(1)>', "white; color: Lime !important"):
+                    query = urlencode({"farg": "vinrod", "text": text})
+                    with self.subTest(text=text), urlopen(
+                        f"{widget_url}?{query}", timeout=5
+                    ) as response:
+                        html = response.read().decode()
+                        self.assertIn('<html lang="sv" class="farg-vinrod text-beige">', html)
+                        self.assertNotIn(text, html)
             finally:
                 server.shutdown()
                 server_thread.join()

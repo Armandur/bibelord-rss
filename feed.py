@@ -30,6 +30,15 @@ MAX_RESPONSE_BYTES = 64 * 1024
 INVALID_XML = re.compile(r"[^\x09\x0a\x0d\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 VERSE_LINE_BREAK = re.compile(r"[ \t]*(?:\r\n?|\n)[ \t]*| {4,}")
 WIDGET_LINE_LENGTH = 40
+WIDGET_COLORS = {
+    "beige": ("farg-beige", "text-svart"),
+    "rosa": ("farg-rosa", "text-svart"),
+    "vinrod": ("farg-vinrod", "text-beige"),
+    "ljuslila": ("farg-ljuslila", "text-svart"),
+    "ljusgron": ("farg-ljusgron", "text-svart"),
+    "morklila": ("farg-morklila", "text-beige"),
+    "morkgron": ("farg-morkgron", "text-beige"),
+}
 WIDGET_DIR = Path(__file__).with_name("widget")
 WIDGET_TEMPLATE = Template((WIDGET_DIR / "index.html").read_text(encoding="utf-8"))
 WIDGET_ASSETS = {
@@ -232,7 +241,7 @@ class FeedHandler(BaseHTTPRequestHandler):
         if path == FEED_PATH:
             self.send_feed(query, include_body)
         elif path == "/widget":
-            self.send_widget(include_body)
+            self.send_widget(query, include_body)
         elif path == "/healthz":
             self.send_document(b"OK\n", "text/plain; charset=utf-8", include_body, cache="no-store")
         elif path == "/widget/revision":
@@ -263,7 +272,14 @@ class FeedHandler(BaseHTTPRequestHandler):
 
         self.send_document(xml, "application/rss+xml; charset=utf-8", include_body)
 
-    def send_widget(self, include_body):
+    def send_widget(self, query, include_body):
+        params = parse_qs(query, keep_blank_values=True)
+        colors = params.get("farg", [])
+        color = colors[0] if len(colors) == 1 else "beige"
+        background_class, text_class = WIDGET_COLORS.get(color, WIDGET_COLORS["beige"])
+        if text_class == "text-beige" and params.get("text") == ["vit"]:
+            text_class = "text-vit"
+
         entry = self.server.feed.entry
         forwarded_prefix = self.headers.get("X-Forwarded-Prefix", "")
         prefix = (
@@ -285,6 +301,8 @@ class FeedHandler(BaseHTTPRequestHandler):
             reference = entry["verse"]["reference"]
         html = WIDGET_TEMPLATE.substitute(
             prefix=prefix,
+            background_class=background_class,
+            text_class=text_class,
             verse=escape(verse, quote=False),
             reference=escape(reference, quote=False),
             build=WIDGET_BUILD,
