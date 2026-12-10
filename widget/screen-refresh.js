@@ -3,7 +3,7 @@
 
   var config = document.getElementById("screen-refresh");
   var loadedRevision = config.getAttribute("data-revision");
-  var revisionUrl = config.getAttribute("data-revision-url");
+  var revisionUrl = config.getAttribute("data-revision-url") + window.location.search;
 
   function checkRevision() {
     var request = new XMLHttpRequest();

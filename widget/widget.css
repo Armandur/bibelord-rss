@@ -18,6 +18,38 @@ html {
   font-family: Spectral, "Times New Roman", serif;
 }
 
+.farg-rosa {
+  background: #ffc3aa;
+}
+
+.farg-vinrod {
+  background: #7d0037;
+}
+
+.farg-ljuslila {
+  background: #cdc3ff;
+}
+
+.farg-ljusgron {
+  background: #bee1c8;
+}
+
+.farg-morklila {
+  background: #412b72;
+}
+
+.farg-morkgron {
+  background: #00554b;
+}
+
+.text-beige {
+  color: #ffebe1;
+}
+
+.text-vit {
+  color: #fff;
+}
+
 body {
   margin: 0;
 }

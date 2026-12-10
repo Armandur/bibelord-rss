@@ -2,6 +2,25 @@
 
 Tjänsten visar Dagens bibelord som RSS på `/rss.xml` och som widget på `/widget`.
 
+## Färg på widgeten
+
+Välj bakgrund med `?farg=<namn>`. Widgeten använder beige om parametern saknas
+eller har ett tomt eller okänt värde.
+
+| `farg` | Bakgrund | Text som standard |
+| --- | --- | --- |
+| `beige` | `#FFEBE1` | Svart |
+| `rosa` | `#FFC3AA` | Svart |
+| `vinrod` | `#7D0037` | Beige |
+| `ljuslila` | `#CDC3FF` | Svart |
+| `ljusgron` | `#BEE1C8` | Svart |
+| `morklila` | `#412B72` | Beige |
+| `morkgron` | `#00554B` | Beige |
+
+Lägg till `&text=vit` för vit text på vinröd, mörklila eller mörkgrön bakgrund.
+På ljusa bakgrunder behåller widgeten svart text.
+Exempel på en adress med vit text är `/widget?farg=vinrod&text=vit`.
+
 ## Bygg och publicering
 
 GitHub Actions kör proven vid pull requests och pushar till `main`.
