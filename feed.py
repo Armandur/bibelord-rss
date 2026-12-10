@@ -11,6 +11,7 @@ from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from string import Template
+from textwrap import fill
 from threading import Thread
 from time import sleep
 from urllib.error import HTTPError
@@ -28,6 +29,7 @@ POLL_SECONDS = 30 * 60
 MAX_RESPONSE_BYTES = 64 * 1024
 INVALID_XML = re.compile(r"[^\x09\x0a\x0d\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 VERSE_LINE_BREAK = re.compile(r"[ \t]*(?:\r\n?|\n)[ \t]*| {4,}")
+WIDGET_LINE_LENGTH = 40
 WIDGET_DIR = Path(__file__).with_name("widget")
 WIDGET_TEMPLATE = Template((WIDGET_DIR / "index.html").read_text(encoding="utf-8"))
 WIDGET_ASSETS = {
@@ -42,7 +44,8 @@ WIDGET_ASSETS = {
     )
 }
 WIDGET_BUILD = sha256(
-    WIDGET_TEMPLATE.template.encode("utf-8") + b"".join(body for body, _ in WIDGET_ASSETS.values())
+    f"{WIDGET_LINE_LENGTH}:{WIDGET_TEMPLATE.template}".encode()
+    + b"".join(body for body, _ in WIDGET_ASSETS.values())
 ).hexdigest()[:12]
 
 
@@ -272,6 +275,13 @@ class FeedHandler(BaseHTTPRequestHandler):
             verse, reference = "Bibelordet är inte tillgängligt just nu.", ""
         else:
             verse = VERSE_LINE_BREAK.sub("\n", entry["verse"]["text"])
+            if "\n" not in verse:
+                verse = fill(
+                    verse,
+                    width=WIDGET_LINE_LENGTH,
+                    break_long_words=False,
+                    break_on_hyphens=False,
+                )
             reference = entry["verse"]["reference"]
         html = WIDGET_TEMPLATE.substitute(
             prefix=prefix,

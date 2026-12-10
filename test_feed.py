@@ -125,6 +125,55 @@ class FeedTest(unittest.TestCase):
                     if variant == "text":
                         self.assertEqual(item.findtext("description"), "Nästa bibelord")
 
+    def test_widget_wraps_only_verses_without_line_breaks(self):
+        prose = (
+            "Gör er inga bekymmer, utan när ni åkallar och ber, tacka då Gud och låt "
+            "honom få veta alla era önskningar."
+        )
+        formatted = (
+            "Gör er inga bekymmer,\r\n"
+            "utan när ni åkallar och ber,    "
+            "tacka då Gud och låt honom få veta alla era önskningar."
+        )
+        with FeedServer(("127.0.0.1", 0), self.feed) as server:
+            server_thread = Thread(target=server.serve_forever)
+            server_thread.start()
+            widget_url = f"http://127.0.0.1:{server.server_port}/widget"
+            try:
+                for source, expected_lines in (
+                    (
+                        prose,
+                        [
+                            "Gör er inga bekymmer, utan när ni",
+                            "åkallar och ber, tacka då Gud och låt",
+                            "honom få veta alla era önskningar.",
+                        ],
+                    ),
+                    (
+                        formatted,
+                        [
+                            "Gör er inga bekymmer,",
+                            "utan när ni åkallar och ber,",
+                            "tacka då Gud och låt honom få veta alla era önskningar.",
+                        ],
+                    ),
+                ):
+                    with self.subTest(source=source):
+                        verse = {
+                            "text": source,
+                            "reference": "Fil 4:6",
+                            "link": "https://www.bibeln.se/bibel/PHP.4.6",
+                        }
+                        with patch("feed.fetch_verse", return_value=verse):
+                            self.feed.refresh(PROVNYCKEL)
+                        with urlopen(widget_url, timeout=5) as response:
+                            html = response.read().decode()
+                        blockquote = html.split("<blockquote>", 1)[1].split("</blockquote>", 1)[0]
+                        self.assertEqual(blockquote.splitlines(), expected_lines)
+            finally:
+                server.shutdown()
+                server_thread.join()
+
     def test_http_routes(self):
         with FeedServer(("127.0.0.1", 0), self.feed, "/reserv") as server:
             server_thread = Thread(target=server.serve_forever)
