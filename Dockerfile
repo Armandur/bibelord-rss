@@ -13,10 +13,13 @@ LABEL se.svky.mal.id="bibelord-rss" \
         "/widget-assets/screen-refresh.js":"/widget-assets/screen-refresh.js", \
         "/widget-assets/Spectral-Regular.ttf":"/widget-assets/Spectral-Regular.ttf", \
         "/widget-assets/Spectral-Italic.ttf":"/widget-assets/Spectral-Italic.ttf", \
+        "/widget-assets/dmsans-latin.woff2":"/widget-assets/dmsans-latin.woff2", \
+        "/widget-assets/OFL-DMSans.txt":"/widget-assets/OFL-DMSans.txt", \
         "/widget-assets/OFL.txt":"/widget-assets/OFL.txt"}' \
       se.svky.mal.cors='["/widget/revision", \
         "/widget-assets/Spectral-Regular.ttf", \
-        "/widget-assets/Spectral-Italic.ttf"]'
+        "/widget-assets/Spectral-Italic.ttf", \
+        "/widget-assets/dmsans-latin.woff2"]'
 
 WORKDIR /app
 COPY feed.py /app/

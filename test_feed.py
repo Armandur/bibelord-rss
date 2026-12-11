@@ -236,6 +236,39 @@ class FeedTest(unittest.TestCase):
                 server.shutdown()
                 server_thread.join()
 
+    def test_widget_font_parameters(self):
+        with FeedServer(("127.0.0.1", 0), self.feed) as server:
+            server_thread = Thread(target=server.serve_forever)
+            server_thread.start()
+            widget_url = f"http://127.0.0.1:{server.server_port}/widget"
+            try:
+                with urlopen(widget_url, timeout=5) as response:
+                    default = response.read()
+                for query, classes in (
+                    ("typsnitt=dm", "farg-beige text-svart typsnitt-dm"),
+                    ("typsnitt=dm&farg=vinrod&text=vit", "farg-vinrod text-vit typsnitt-dm"),
+                ):
+                    with self.subTest(query=query), urlopen(
+                        f"{widget_url}?{query}", timeout=5
+                    ) as response:
+                        self.assertEqual(response.status, 200)
+                        self.assertIn(f'<html lang="sv" class="{classes}">'.encode(), response.read())
+                for query in (
+                    "typsnitt=spectral",
+                    "typsnitt=",
+                    "typsnitt=okant",
+                    "typsnitt=dm&typsnitt=spectral",
+                    urlencode({"typsnitt": '"><strong>Prov</strong>'}),
+                    urlencode({"typsnitt": "DM Sans; color: red"}),
+                ):
+                    with self.subTest(query=query), urlopen(
+                        f"{widget_url}?{query}", timeout=5
+                    ) as response:
+                        self.assertEqual(response.read(), default)
+            finally:
+                server.shutdown()
+                server_thread.join()
+
     def test_http_routes(self):
         with FeedServer(("127.0.0.1", 0), self.feed, "/reserv") as server:
             server_thread = Thread(target=server.serve_forever)
@@ -290,6 +323,11 @@ class FeedTest(unittest.TestCase):
                         request = Request(widget_url, headers={"X-Forwarded-Prefix": header})
                         with urlopen(request, timeout=5) as response:
                             body = response.read()
+                            self.assertEqual(
+                                response.headers["Content-Security-Policy"],
+                                "default-src 'self'; font-src 'self'; base-uri 'none', "
+                                f"font-src *:*{prefix.decode()}/widget-assets/",
+                            )
                         self.assertIn(b'src="' + prefix + b"/widget-assets/widget.js?", body)
                         self.assertIn(b'data-revision-url="' + prefix + b'/widget/revision"', body)
                 with urlopen(widget_url + "/revision", timeout=5) as response:
@@ -307,6 +345,11 @@ class FeedTest(unittest.TestCase):
                         self.assertEqual(response.headers.get_content_type(), "font/ttf")
                         self.assertEqual(response.read(4), b"\x00\x01\x00\x00")
                 with urlopen(base_url + "/widget-assets/OFL.txt", timeout=5) as response:
+                    self.assertIn(b"SIL OPEN FONT LICENSE", response.read())
+                with urlopen(base_url + "/widget-assets/dmsans-latin.woff2", timeout=5) as response:
+                    self.assertEqual(response.headers.get_content_type(), "font/woff2")
+                    self.assertEqual(response.read(4), b"wOF2")
+                with urlopen(base_url + "/widget-assets/OFL-DMSans.txt", timeout=5) as response:
                     self.assertIn(b"SIL OPEN FONT LICENSE", response.read())
 
                 guids = set()

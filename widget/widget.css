@@ -12,9 +12,24 @@
   font-weight: 400;
 }
 
+@font-face {
+  font-family: "DM Sans";
+  src: url("dmsans-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+}
+
 html {
   background: #ffebe1;
   color: #000;
+  font-family: Spectral, "Times New Roman", serif;
+}
+
+.typsnitt-dm {
+  font-family: "DM Sans", Arial, sans-serif;
+}
+
+.typsnitt-dm figcaption {
   font-family: Spectral, "Times New Roman", serif;
 }
 
