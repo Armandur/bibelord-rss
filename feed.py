@@ -320,15 +320,21 @@ class FeedHandler(BaseHTTPRequestHandler):
             "text/html; charset=utf-8",
             include_body,
             cache="no-store",
+            widget_prefix=prefix,
         )
 
-    def send_document(self, body, content_type, include_body, *, cache="public, max-age=300"):
+    def send_document(
+        self, body, content_type, include_body, *, cache="public, max-age=300", widget_prefix=None
+    ):
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", content_type)
         self.send_header("Cache-Control", cache)
-        if content_type.startswith("text/html"):
+        if widget_prefix is not None:
+            # Båda CSP-policyerna gäller. Den andra begränsar fontens sökväg.
             self.send_header(
-                "Content-Security-Policy", "default-src 'self'; font-src 'self'; base-uri 'none'"
+                "Content-Security-Policy",
+                "default-src 'self'; font-src 'self'; base-uri 'none', "
+                f"font-src *:*{widget_prefix}/widget-assets/",
             )
             self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Robots-Tag", "noindex")

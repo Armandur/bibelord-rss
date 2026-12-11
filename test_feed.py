@@ -323,6 +323,11 @@ class FeedTest(unittest.TestCase):
                         request = Request(widget_url, headers={"X-Forwarded-Prefix": header})
                         with urlopen(request, timeout=5) as response:
                             body = response.read()
+                            self.assertEqual(
+                                response.headers["Content-Security-Policy"],
+                                "default-src 'self'; font-src 'self'; base-uri 'none', "
+                                f"font-src *:*{prefix.decode()}/widget-assets/",
+                            )
                         self.assertIn(b'src="' + prefix + b"/widget-assets/widget.js?", body)
                         self.assertIn(b'data-revision-url="' + prefix + b'/widget/revision"', body)
                 with urlopen(widget_url + "/revision", timeout=5) as response:
