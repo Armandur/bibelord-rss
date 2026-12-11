@@ -39,6 +39,7 @@ WIDGET_COLORS = {
     "morklila": ("farg-morklila", "text-beige"),
     "morkgron": ("farg-morkgron", "text-beige"),
 }
+WIDGET_FONTS = {"dm": " typsnitt-dm", "spectral": ""}
 WIDGET_DIR = Path(__file__).with_name("widget")
 WIDGET_TEMPLATE = Template((WIDGET_DIR / "index.html").read_text(encoding="utf-8"))
 WIDGET_ASSETS = {
@@ -50,6 +51,8 @@ WIDGET_ASSETS = {
         ("Spectral-Regular.ttf", "font/ttf"),
         ("Spectral-Italic.ttf", "font/ttf"),
         ("OFL.txt", "text/plain; charset=utf-8"),
+        ("dmsans-latin.woff2", "font/woff2"),
+        ("OFL-DMSans.txt", "text/plain; charset=utf-8"),
     )
 }
 WIDGET_BUILD = sha256(
@@ -279,6 +282,9 @@ class FeedHandler(BaseHTTPRequestHandler):
         background_class, text_class = WIDGET_COLORS.get(color, WIDGET_COLORS["beige"])
         if text_class == "text-beige" and params.get("text") == ["vit"]:
             text_class = "text-vit"
+        fonts = params.get("typsnitt", [])
+        font = fonts[0] if len(fonts) == 1 else "spectral"
+        font_class = WIDGET_FONTS.get(font, WIDGET_FONTS["spectral"])
 
         entry = self.server.feed.entry
         forwarded_prefix = self.headers.get("X-Forwarded-Prefix", "")
@@ -303,6 +309,7 @@ class FeedHandler(BaseHTTPRequestHandler):
             prefix=prefix,
             background_class=background_class,
             text_class=text_class,
+            font_class=font_class,
             verse=escape(verse, quote=False),
             reference=escape(reference, quote=False),
             build=WIDGET_BUILD,
@@ -320,7 +327,9 @@ class FeedHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Cache-Control", cache)
         if content_type.startswith("text/html"):
-            self.send_header("Content-Security-Policy", "default-src 'self'; base-uri 'none'")
+            self.send_header(
+                "Content-Security-Policy", "default-src 'self'; font-src 'self'; base-uri 'none'"
+            )
             self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Robots-Tag", "noindex")
         self.send_header("Content-Length", str(len(body)))

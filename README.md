@@ -2,7 +2,7 @@
 
 Tjänsten visar Dagens bibelord som RSS på `/rss.xml` och som widget på `/widget`.
 
-## Färg på widgeten
+## Färg och typsnitt på widgeten
 
 Välj bakgrund med `?farg=<namn>`. Widgeten använder beige om parametern saknas
 eller har ett tomt eller okänt värde.
@@ -20,6 +20,11 @@ eller har ett tomt eller okänt värde.
 Lägg till `&text=vit` för vit text på vinröd, mörklila eller mörkgrön bakgrund.
 På ljusa bakgrunder behåller widgeten svart text.
 Exempel på en adress med vit text är `/widget?farg=vinrod&text=vit`.
+
+Välj `?typsnitt=dm` för versen i DM Sans Regular och hänvisningen i Spectral Italic.
+Med `?typsnitt=spectral` visar widgeten både versen och hänvisningen i Spectral.
+Widgeten använder också Spectral om parametern saknas eller har ett tomt eller okänt värde.
+Du kan kombinera typsnitt och färg, till exempel `/widget?farg=vinrod&text=vit&typsnitt=dm`.
 
 ## Bygg och publicering
 
